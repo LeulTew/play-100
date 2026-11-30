@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { AppPage, Game } from '../lib/types';
 import type { LibraryRecord } from '../lib/personal-types';
 import type { CatalogArtwork } from '../lib/discovery-catalog';
@@ -242,11 +242,20 @@ export default function OnlineController({
   // The sheet the Compare tray opened, and the sheet its Google return reopens, name the pins and continue to Compare.
   const compareSheet = signInPurpose === 'compare' || (session.googleCompare && returnSheet);
   const purposes = authPanelPurposes(page, compareSheet ? 'compare' : signInPurpose);
+  const [quickSignup, setQuickSignup] = useState<'stance' | '1' | null>(() => {
+    try {
+      const v = sessionStorage.getItem('play100.quickSignup');
+      return v === 'stance' || v === '1' ? v : null;
+    } catch {
+      return null;
+    }
+  });
   const renderAuthPanel = (purpose: AuthPurpose | undefined, sheet = false) => {
     const compare = sheet && compareSheet;
     return (
       <AuthPanel
         purpose={purpose}
+        quickSignup={quickSignup}
         games={compare ? signInGames : undefined}
         busy={busy}
         error={visibleError}
@@ -255,6 +264,12 @@ export default function OnlineController({
         onEmail={(address, password, create) => session.email(address, password, create, compare)}
         onReset={session.resetEmail}
         onDevice={() => {
+          setQuickSignup(null);
+          try {
+            sessionStorage.removeItem('play100.quickSignup');
+          } catch {
+            /* ignore */
+          }
           closeSignin();
           if (
             [
@@ -331,7 +346,7 @@ export default function OnlineController({
           motion={{ preset: 'dialog', enterMs: 160 }}
         >
           <h2 id="account-signin-title" data-autofocus tabIndex={-1}>
-            Sign in
+            {quickSignup ? 'Quick sign up' : 'Sign in'}
           </h2>
           <ChunkBoundary key={`${pageScope}:sign-in`} fallback={<ChunkRecovery message="Sign-in tools didn't load." />}>
             <Suspense fallback={<p role="status">Loading sign-in…</p>}>

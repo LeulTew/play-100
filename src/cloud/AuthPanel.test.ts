@@ -164,3 +164,33 @@ describe('AuthPanel device leftovers', () => {
     expect(render().html).not.toContain('account-notice');
   });
 });
+
+describe('AuthPanel quick sign-up', () => {
+  it('exposes direct Create free account entry and quick Stance banner when quickSignup is set', () => {
+    const { html: baseHtml } = render();
+    expect(baseHtml).toContain('Create free account');
+    expect(baseHtml).toContain('Use email');
+
+    const bannerHtml = renderToStaticMarkup(
+      createElement(AuthPanel, {
+        busy: false,
+        error: '',
+        message: '',
+        quickSignup: 'stance',
+        onGoogle: vi.fn(async () => true),
+        onEmail: vi.fn(async () => true),
+        onReset: vi.fn(async () => true),
+        onDevice: vi.fn(),
+      }),
+    );
+    expect(bannerHtml).toContain('Rank your games &amp; compare lists');
+  });
+
+  it('includes one-click passphrase suggestion in create-account mode', () => {
+    vi.mocked(useState).mockReturnValueOnce([true, vi.fn()]);
+    vi.mocked(useState).mockReturnValueOnce([true, vi.fn()]);
+    const { html } = render();
+    expect(html).toContain('Suggest');
+    expect(html).toContain('Create account with email');
+  });
+});

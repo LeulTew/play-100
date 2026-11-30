@@ -56,6 +56,55 @@ function DeviceLeftoverNotice() {
   );
 }
 
+const PASSPHRASE_WORDS = [
+  'amber',
+  'arcade',
+  'atlas',
+  'beacon',
+  'cobalt',
+  'comet',
+  'coral',
+  'dawn',
+  'delta',
+  'drift',
+  'ember',
+  'falcon',
+  'fjord',
+  'frost',
+  'grove',
+  'harbor',
+  'haven',
+  'indigo',
+  'ivory',
+  'kestrel',
+  'lumen',
+  'meadow',
+  'mosaic',
+  'nova',
+  'orbit',
+  'pixel',
+  'prism',
+  'quartz',
+  'ridge',
+  'river',
+  'sable',
+  'summit',
+] as const;
+
+function suggestPassphrase(): string {
+  const bytes = new Uint32Array(4);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 100000);
+  }
+  const w1 = PASSPHRASE_WORDS[(bytes[0] ?? 0) % PASSPHRASE_WORDS.length] ?? 'amber';
+  const w2 = PASSPHRASE_WORDS[(bytes[1] ?? 1) % PASSPHRASE_WORDS.length] ?? 'arcade';
+  const w3 = PASSPHRASE_WORDS[(bytes[2] ?? 2) % PASSPHRASE_WORDS.length] ?? 'pixel';
+  const num = 10 + ((bytes[3] ?? 42) % 90);
+  return `${w1}-${w2}-${w3}-${num}`;
+}
+
 export function AuthPanel({
   busy,
   error,
@@ -65,12 +114,14 @@ export function AuthPanel({
   onReset,
   onDevice,
   purpose,
+  quickSignup,
   games,
 }: {
   busy: boolean;
   error: string;
   message: string;
   purpose?: AuthPurpose;
+  quickSignup?: 'stance' | '1' | null;
   /** How many games the Compare tray holds, when the tray opened this sign-in. */
   games?: number;
   onGoogle: () => Promise<boolean>;
@@ -79,7 +130,7 @@ export function AuthPanel({
   onDevice: () => void;
 }) {
   const [emailMode, setEmailMode] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => Boolean(quickSignup));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [revealed, setRevealed] = useState(false);
@@ -89,6 +140,12 @@ export function AuthPanel({
   return (
     <div className="auth-panel">
       <DeviceLeftoverNotice />
+      {quickSignup && !purpose && (
+        <div className="auth-quick-banner">
+          <strong>{quickSignup === 'stance' ? 'Rank your games & compare lists' : 'Quick account setup'}</strong>
+          <p>Create your free account in 1 tap with Google, or instant email sign-up below.</p>
+        </div>
+      )}
       {purpose === 'compare' ? (
         <section className="auth-purpose" aria-labelledby={`${id}-purpose`}>
           <h2 id={`${id}-purpose`}>Compare friends' rankings</h2>
@@ -128,18 +185,42 @@ export function AuthPanel({
         </p>
       )}
       {!emailMode ? (
-        <button
-          className="button button-outline auth-email-toggle"
-          onClick={() => {
-            // The button leaves as the form replaces it; commit the form now, so focus moves to its Email field
-            // instead of falling to the page.
-            flushSync(() => setEmailMode(true));
-            emailInput.current?.focus();
-          }}
-        >
-          Use email
-          <Icon name="arrow" width="18" height="18" />
-        </button>
+        <div className="auth-quick-actions">
+          <button
+            className="button button-lime auth-email-toggle"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              flushSync(() => {
+                setCreating(true);
+                setResetMode(false);
+                setEmailMode(true);
+              });
+              emailInput.current?.focus();
+            }}
+          >
+            Create free account
+            <Icon name="arrow" width="18" height="18" />
+          </button>
+          <button
+            className="button button-outline auth-email-toggle"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              // The button leaves as the form replaces it; commit the form now, so focus moves to its Email field
+              // instead of falling to the page.
+              flushSync(() => {
+                setCreating(false);
+                setResetMode(false);
+                setEmailMode(true);
+              });
+              emailInput.current?.focus();
+            }}
+          >
+            Use email
+            <Icon name="arrow" width="18" height="18" />
+          </button>
+        </div>
       ) : (
         <form
           onSubmit={(event) => {
@@ -215,6 +296,19 @@ export function AuthPanel({
                 >
                   {revealed ? 'Hide' : 'Show'}
                 </button>
+                {creating && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={busy}
+                    onClick={() => {
+                      setPassword(suggestPassphrase());
+                      setRevealed(true);
+                    }}
+                  >
+                    Suggest
+                  </button>
+                )}
               </div>
             </>
           )}

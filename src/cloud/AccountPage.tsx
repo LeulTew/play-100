@@ -53,6 +53,7 @@ export interface AccountPageProps {
   onPublish: () => void;
   onCommunity: () => void;
   onCreator: () => void;
+  onRank?: () => void;
   onFriends?: () => void;
   onCompare?: () => void;
   friendsSharing?: ReactNode;

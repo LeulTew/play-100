@@ -95,6 +95,35 @@
   width: 100%;
   margin-top: 12px;
 }
+.auth-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.auth-quick-actions .auth-email-toggle {
+  margin-top: 0;
+}
+.auth-quick-banner {
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lime);
+  border-radius: 4px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.auth-quick-banner strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.auth-quick-banner p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 4px;
+}
 .auth-intent {
   display: flex;
   border-bottom: 1px solid var(--line);

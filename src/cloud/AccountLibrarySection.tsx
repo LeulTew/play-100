@@ -25,6 +25,7 @@ export function AccountLibrarySection({ props, model }: { props: AccountPageProp
     onDownload,
     cleanupWarning,
     onCleanup,
+    onRank,
   } = props;
   const {
     active,
@@ -168,6 +169,12 @@ export function AccountLibrarySection({ props, model }: { props: AccountPageProp
               </p>
             )}
             <div className="button-row">
+              {onRank && (
+                <button className="button button-lime" disabled={busy} onClick={onRank}>
+                  Rank games now
+                  <Icon name="arrow" width="17" height="17" />
+                </button>
+              )}
               <button
                 className="button button-outline"
                 disabled={busy}

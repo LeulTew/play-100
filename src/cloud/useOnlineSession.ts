@@ -166,6 +166,36 @@ export function useOnlineSession({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [cooldown, now]);
+  useEffect(() => {
+    if (!identity || identity.verified) return;
+    let lastChecked = 0;
+    const checkVerified = () => {
+      if (document.visibilityState === 'hidden' || running.current) return;
+      const user = cloudAuth.currentUser;
+      if (!user || user.uid !== identityRef.current?.uid) return;
+      const t = Date.now();
+      if (t - lastChecked < 3000) return;
+      lastChecked = t;
+      void reload(user)
+        .then(async () => {
+          if (cloudAuth.currentUser?.uid !== user.uid || !user.emailVerified) return;
+          clearVerificationMismatch(user.uid);
+          const next = await reconcileIdentity(user, true);
+          if (next.verified && controllerLive()) {
+            setMessage('Email verified. Enable online saving below to start ranking.');
+          }
+        })
+        .catch(() => {
+          /* Ignore passive focus refresh failures; user still has manual check button. */
+        });
+    };
+    window.addEventListener('focus', checkVerified);
+    document.addEventListener('visibilitychange', checkVerified);
+    return () => {
+      window.removeEventListener('focus', checkVerified);
+      document.removeEventListener('visibilitychange', checkVerified);
+    };
+  }, [identity, identityRef, clearVerificationMismatch, reconcileIdentity, controllerLive]);
 
   // Runs one online action at a time and reports its outcome; an outcome for an account that has since changed is
   // dropped, unless the action itself changes the account.
@@ -230,7 +260,23 @@ export function useOnlineSession({
       const result = create
         ? await createUserWithEmailAndPassword(cloudAuth, address, password)
         : await signInWithEmailAndPassword(cloudAuth, address, password);
+      let verificationSent = false;
+      if (create && !result.user.emailVerified) {
+        try {
+          await sendEmailVerification(result.user, { url: `${location.origin}/account` });
+          setCooldown(Date.now() + 60000);
+          setNow(Date.now());
+          verificationSent = true;
+        } catch {
+          // Account creation succeeded; Account still provides Send verification email.
+        }
+      }
       await afterSignIn(result.user, compare);
+      if (verificationSent) {
+        setMessage(
+          `Account created. Verification email sent to ${address} — click the link in your inbox and return here.`,
+        );
+      }
     }, true);
   const sendVerification = () =>
     run(async () => {

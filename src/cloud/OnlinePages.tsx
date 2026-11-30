@@ -368,6 +368,7 @@ export function OnlinePages({
             )
           }
           deletion={actions.deletionContext}
+          onRank={() => onNavigate('rankings')}
           onPublish={() => onNavigate('publish')}
           onCommunity={() => onNavigate('community')}
           onCreator={() => onNavigate('creator')}

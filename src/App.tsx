@@ -125,6 +125,29 @@ export default function App() {
   useEffect(() => {
     notices.clear();
   }, [libraryScope, notices]);
+  const quickChecked = useRef(false);
+  const { setOnlineRequested, onlineFailed } = onlineState;
+  useEffect(() => {
+    if (quickChecked.current) return;
+    quickChecked.current = true;
+    const sp = new URLSearchParams(location.search);
+    if (!sp.has('signup') && sp.get('from') !== 'stance') return;
+    try {
+      sessionStorage.setItem('play100.quickSignup', sp.get('from') === 'stance' ? 'stance' : '1');
+    } catch {
+      /* sessionStorage optional */
+    }
+    sp.delete('signup');
+    sp.delete('from');
+    history.replaceState(
+      history.state,
+      '',
+      `${location.pathname}${sp.toString() ? `?${sp.toString()}` : ''}${location.hash}`,
+    );
+    if (!ONLINE_AVAILABLE || onlineFailed) return;
+    setOnlineRequested(true);
+    if (!currentOnline.current?.identity && page !== 'account') setPanel('account');
+  }, [currentOnline, onlineFailed, page, setOnlineRequested, setPanel]);
   const requestedTitlePanel =
     panel === 'account' && (!ONLINE_AVAILABLE || onlineState.onlineFailed || online?.identity) ? null : panel;
   const titlePanel = manualLink
