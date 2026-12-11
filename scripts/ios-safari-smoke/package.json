@@ -7,8 +7,8 @@
     "node": "24.x"
   },
   "dependencies": {
-    "appium": "3.8.0",
-    "appium-xcuitest-driver": "12.13.3",
+    "appium": "4.1.0",
+    "appium-xcuitest-driver": "13.9.3",
     "tsx": "4.21.0"
   }
 }
